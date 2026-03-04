@@ -11,14 +11,22 @@ public class Order {
     private String productName;
     private String partnerName;
     private String pickupUntil;
-    private int status; // 1 активен, 2 отменён, 3 получен, 4 истёк
+    private int status;
+    private int savedMoney;
+    private int weightGrams;
 
-    public Order(int orderId, String productName, String partnerName, String pickupUntil, int status) {
+    public Order(int orderId, String productName, String partnerName, String pickupUntil, int status, int savedMoney, int weightGrams) {
         this.orderId = orderId;
         this.productName = productName;
         this.partnerName = partnerName;
         this.pickupUntil = pickupUntil;
         this.status = status;
+        this.savedMoney = savedMoney;
+        this.weightGrams = weightGrams;
+    }
+
+    public Order(int orderId, String productName, String partnerName, String pickupUntil, int status) {
+        this(orderId, productName, partnerName, pickupUntil, status, 110, 350);
     }
 
     public int getOrderId() { return orderId; }
@@ -26,6 +34,9 @@ public class Order {
     public String getPartnerName() { return partnerName; }
     public String getPickupUntil() { return pickupUntil; }
     public int getStatus() { return status; }
+    public void setStatus(int status) { this.status = status; }
+    public int getSavedMoney() { return savedMoney; }
+    public int getWeightGrams() { return weightGrams; }
 
     public String getStatusText() {
         switch (status) {

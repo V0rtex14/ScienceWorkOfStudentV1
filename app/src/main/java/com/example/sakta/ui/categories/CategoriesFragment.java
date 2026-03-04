@@ -5,10 +5,12 @@ import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -21,36 +23,41 @@ public class CategoriesFragment extends Fragment {
 
     @Nullable
     @Override
-    public View onCreateView(@NonNull LayoutInflater i, @Nullable ViewGroup c, @Nullable Bundle b) {
-        return i.inflate(R.layout.fragment_categories, c, false);
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+        return inflater.inflate(R.layout.fragment_categories, container, false);
     }
 
+
     @Override
-    public void onViewCreated(@NonNull View v, @Nullable Bundle b) {
-        RecyclerView rv = v.findViewById(R.id.rvCats);
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        RecyclerView rvCats = view.findViewById(R.id.rvCats);
+        rvCats.setLayoutManager(new GridLayoutManager(requireContext(), 2));
 
-        // 2 столбца, крупные значки
-        rv.setLayoutManager(new GridLayoutManager(requireContext(), 2));
-
-        // аккуратные внешние отступы
         int spacePx = (int) TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, 8, getResources().getDisplayMetrics());
-        rv.addItemDecoration(new GridSpacingDecoration(spacePx));
-        rv.setClipToPadding(false);
+        rvCats.addItemDecoration(new GridSpacingDecoration(spacePx));
+        rvCats.setClipToPadding(false);
 
-        // данные (иконки можешь заменить на свои, thumb — пока placeholder)
-        List<Category> items = new ArrayList<>();
-        items.add(new Category("Сладкое", R.drawable.ic_category_food, android.R.drawable.ic_menu_report_image, 12));
-        items.add(new Category("Выпечка", R.drawable.ic_category_food, android.R.drawable.ic_menu_report_image, 9));
-        items.add(new Category("Овощи",  R.drawable.ic_category_food, android.R.drawable.ic_menu_report_image, 7));
-        items.add(new Category("Фрукты", R.drawable.ic_category_food, android.R.drawable.ic_menu_report_image, 8));
-        items.add(new Category("Фастфуд",R.drawable.ic_category_food, android.R.drawable.ic_menu_report_image, 5));
-        items.add(new Category("Готовые наборы", R.drawable.ic_category_food, android.R.drawable.ic_menu_report_image, 4));
+        List<Category> categories = new ArrayList<>();
+        categories.add(new Category("Сладкое", R.drawable.ic_category_food, android.R.drawable.ic_menu_report_image, 12));
+        categories.add(new Category("Выпечка", R.drawable.ic_category_food, android.R.drawable.ic_menu_report_image, 9));
+        categories.add(new Category("Овощи",  R.drawable.ic_category_food, android.R.drawable.ic_menu_report_image, 7));
+        categories.add(new Category("Фрукты", R.drawable.ic_category_food, android.R.drawable.ic_menu_report_image, 8));
+        categories.add(new Category("Фастфуд",R.drawable.ic_category_food, android.R.drawable.ic_menu_report_image, 5));
+        categories.add(new Category("Готовые наборы", R.drawable.ic_category_food, android.R.drawable.ic_menu_report_image, 4));
 
-        CategoryAdapterBig adapter = new CategoryAdapterBig(items, c -> {
-            // TODO: открыть список товаров категории c.title
-            // пока можно тост или навигацию
+        CategoryAdapterBig adapter = new CategoryAdapterBig(categories, category -> {
+            // открытие каталога с фильтром по нажатой категории
+            Bundle bundle = new Bundle();
+            bundle.putString("category", category.title);
+            try {
+                NavHostFragment.findNavController(CategoriesFragment.this)
+                        .navigate(R.id.catalogFragment, bundle);
+            } catch (Exception e) {
+                Toast.makeText(requireContext(), "Категория: " + category.title, Toast.LENGTH_SHORT).show();
+            }
         });
-        rv.setAdapter(adapter);
+
+        rvCats.setAdapter(adapter);
     }
 }
