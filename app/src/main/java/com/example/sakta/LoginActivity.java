@@ -14,7 +14,9 @@ import com.google.firebase.auth.FirebaseAuth;
 public class LoginActivity extends AppCompatActivity {
 
     private FirebaseAuth auth;
-    private TextInputEditText etEmail, etPass;
+    private TextInputEditText etEmail;
+    private TextInputEditText etPass;
+
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -23,9 +25,10 @@ public class LoginActivity extends AppCompatActivity {
 
         auth = FirebaseAuth.getInstance();
 
-        // Если пользователь уже авторизован — сразу переходим в главное приложение
+        // В случае если пользователь авторизован пропускаем часть с авторизацией
         if (auth.getCurrentUser() != null) {
-            startActivity(new Intent(this, MainActivity.class));
+            Intent intent = new Intent(this, MainActivity.class);
+            startActivity(intent);
             finish();
             return;
         }
@@ -36,13 +39,10 @@ public class LoginActivity extends AppCompatActivity {
         MaterialButton btnLogin = findViewById(R.id.btnLogin);
         MaterialButton btnRegister = findViewById(R.id.btnRegister);
 
-        // Кнопка ВОЙТИ
         btnLogin.setOnClickListener(v -> loginUser());
 
-        // Кнопка СОЗДАТЬ НОВЫЙ АККАУНТ → сразу выбор роли
         btnRegister.setOnClickListener(v -> {
             Intent intent = new Intent(LoginActivity.this, SelectRoleActivity.class);
-            // Передаём введённый email, чтобы не заставлять вводить заново
             String email = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
             if (!email.isEmpty()) {
                 intent.putExtra("prefilled_email", email);
@@ -50,6 +50,8 @@ public class LoginActivity extends AppCompatActivity {
             startActivity(intent);
         });
     }
+
+
 
     private void loginUser() {
         String email = getTextSafe(etEmail);
@@ -63,7 +65,8 @@ public class LoginActivity extends AppCompatActivity {
         auth.signInWithEmailAndPassword(email, password)
                 .addOnSuccessListener(authResult -> {
                     Toast.makeText(LoginActivity.this, "Добро пожаловать!", Toast.LENGTH_SHORT).show();
-                    startActivity(new Intent(LoginActivity.this, MainActivity.class));
+                    Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+                    startActivity(intent);
                     finish();
                 })
                 .addOnFailureListener(e -> {
@@ -73,13 +76,15 @@ public class LoginActivity extends AppCompatActivity {
                     } else if (errorMsg != null && errorMsg.contains("no user record")) {
                         errorMsg = "Пользователь с таким email не найден";
                     }
-                    Toast.makeText(LoginActivity.this, "Ошибка входа: " + errorMsg,
-                            Toast.LENGTH_LONG).show();
+                    Toast.makeText(LoginActivity.this, "Ошибка входа: " + errorMsg, Toast.LENGTH_LONG).show();
                 });
     }
 
-    // Безопасное получение текста из EditText
+
     private String getTextSafe(TextInputEditText editText) {
-        return editText.getText() != null ? editText.getText().toString().trim() : "";
+        if (editText == null || editText.getText() == null) {
+            return "";
+        }
+        return editText.getText().toString().trim();
     }
 }

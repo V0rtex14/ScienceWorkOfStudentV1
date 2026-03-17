@@ -28,22 +28,24 @@ public class RegisterActivity extends AppCompatActivity {
     private FirebaseAuth auth;
     private FirebaseFirestore db;
 
-    private TextInputEditText etEmail, etPass, etPassConfirm, etBusinessName;
+    private TextInputEditText etEmail;
+    private TextInputEditText etPass;
+    private TextInputEditText etPassConfirm;
+    private TextInputEditText etBusinessName;
     private TextView tvTitle;
     private LinearLayout sellerFields;
-    private ImageView ivBusinessPhoto, ivLicense;
+    private ImageView ivBusinessPhoto;
+    private ImageView ivLicense;
     private MaterialButton btnRegister;
 
     private String role;
     private Uri businessPhotoUri = null;
     private Uri licenseUri = null;
 
-    // Современный способ выбора фото/файлов
     private final ActivityResultLauncher<String> pickMediaLauncher = registerForActivityResult(
             new ActivityResultContracts.GetContent(),
             uri -> {
                 if (uri != null) {
-                    // Определяем, какое поле обновляем
                     if (getCurrentFocus() == ivBusinessPhoto) {
                         businessPhotoUri = uri;
                         ivBusinessPhoto.setImageURI(uri);
@@ -54,6 +56,7 @@ public class RegisterActivity extends AppCompatActivity {
                 }
             });
 
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -62,10 +65,9 @@ public class RegisterActivity extends AppCompatActivity {
         auth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
 
-        role = getIntent().getStringExtra("role"); // "buyer" или "seller"
+        role = getIntent().getStringExtra("role");
         String prefilledEmail = getIntent().getStringExtra("prefilled_email");
 
-        // Привязываем все View один раз
         tvTitle = findViewById(R.id.tvTitle);
         etEmail = findViewById(R.id.etEmail);
         etPass = findViewById(R.id.etPass);
@@ -76,12 +78,11 @@ public class RegisterActivity extends AppCompatActivity {
         ivLicense = findViewById(R.id.ivLicense);
         btnRegister = findViewById(R.id.btnRegister);
 
-        // Предзаполняем email, если пришёл с экрана логина
+        // передача поля с логина чтобы не заставлять человека вводить повторно
         if (prefilledEmail != null && !prefilledEmail.isEmpty()) {
             etEmail.setText(prefilledEmail);
         }
 
-        // Настраиваем заголовок и видимость полей в зависимости от роли
         if ("seller".equals(role)) {
             tvTitle.setText("Регистрация поставщика");
             sellerFields.setVisibility(View.VISIBLE);
@@ -90,7 +91,6 @@ public class RegisterActivity extends AppCompatActivity {
             sellerFields.setVisibility(View.GONE);
         }
 
-        // Клик по фото → выбор изображения
         ivBusinessPhoto.setOnClickListener(v -> {
             v.requestFocus();
             pickMediaLauncher.launch("image/*");
@@ -98,18 +98,20 @@ public class RegisterActivity extends AppCompatActivity {
 
         ivLicense.setOnClickListener(v -> {
             v.requestFocus();
-            pickMediaLauncher.launch("*/*"); // фото + PDF
+            pickMediaLauncher.launch("*/*");
         });
 
-        // Кнопка регистрации
         btnRegister.setOnClickListener(v -> attemptRegister());
     }
+
+
 
     private void attemptRegister() {
         String email = getTextSafe(etEmail);
         String pass = getTextSafe(etPass);
         String passConfirm = getTextSafe(etPassConfirm);
 
+        // первичная валидация данных перед отправкой в базу
         if (email.isEmpty() || pass.isEmpty() || passConfirm.isEmpty()) {
             Toast.makeText(this, "Заполните все обязательные поля", Toast.LENGTH_SHORT).show();
             return;
@@ -127,7 +129,6 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
-        // Дополнительная валидация для поставщиков
         if ("seller".equals(role)) {
             String businessName = getTextSafe(etBusinessName);
             if (businessName.isEmpty()) {
@@ -144,7 +145,6 @@ public class RegisterActivity extends AppCompatActivity {
             }
         }
 
-        // Создаём аккаунт в Firebase Auth
         auth.createUserWithEmailAndPassword(email, pass)
                 .addOnSuccessListener(authResult -> {
                     String uid = authResult.getUser().getUid();
@@ -157,20 +157,16 @@ public class RegisterActivity extends AppCompatActivity {
                     if ("seller".equals(role)) {
                         userData.put("business_name", getTextSafe(etBusinessName));
                         userData.put("status", "pending");
-
-                        // ВРЕМЕННО — без реальных URI, чтобы не крашилось
                         userData.put("business_photo_uri", "pending");
                         userData.put("license_uri", "pending");
-
-                        // Позже здесь будет загрузка в Storage и подстановка ссылок
                     }
 
-                    // Сохраняем в Firestore
                     db.collection("users").document(uid)
                             .set(userData)
                             .addOnSuccessListener(aVoid -> {
                                 Toast.makeText(RegisterActivity.this, "Регистрация успешна!", Toast.LENGTH_SHORT).show();
-                                startActivity(new Intent(RegisterActivity.this, MainActivity.class));
+                                Intent intent = new Intent(RegisterActivity.this, MainActivity.class);
+                                startActivity(intent);
                                 finish();
                             })
                             .addOnFailureListener(e -> Toast.makeText(RegisterActivity.this,
@@ -180,7 +176,11 @@ public class RegisterActivity extends AppCompatActivity {
                         "Ошибка регистрации: " + e.getMessage(), Toast.LENGTH_LONG).show());
     }
 
+
     private String getTextSafe(TextInputEditText editText) {
-        return editText.getText() != null ? editText.getText().toString().trim() : "";
+        if (editText == null || editText.getText() == null) {
+            return "";
+        }
+        return editText.getText().toString().trim();
     }
 }

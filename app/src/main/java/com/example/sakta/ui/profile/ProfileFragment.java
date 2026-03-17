@@ -16,6 +16,7 @@ import androidx.fragment.app.Fragment;
 
 import com.example.sakta.LoginActivity;
 import com.example.sakta.R;
+import com.example.sakta.ui.favorites.FavoritesFragment;
 import com.google.android.material.button.MaterialButton;
 
 public class ProfileFragment extends Fragment {
@@ -33,9 +34,9 @@ public class ProfileFragment extends Fragment {
     private MaterialButton btnKyrgyzSpeak;
     private MaterialButton btnLogout;
 
-    // Имя преференсов и ключи (на будущее для сессии)
     private static final String PREFS_NAME = "sakta_prefs";
     private static final String KEY_USER_EMAIL = "user_email";
+
 
     @Nullable
     @Override
@@ -43,100 +44,85 @@ public class ProfileFragment extends Fragment {
                              @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
 
-        View v = inflater.inflate(R.layout.fragment_profile, container, false);
+        View view = inflater.inflate(R.layout.fragment_profile, container, false);
 
-        bindViews(v);
+        bindViews(view);
         setupUserInfo();
         setupStats();
         setupClicks();
 
-        return v;
+        return view;
     }
 
-    private void bindViews(View v) {
-        tvUserEmail = v.findViewById(R.id.tvUserEmail);
-        statMoney = v.findViewById(R.id.statMoney);
-        statGrams = v.findViewById(R.id.statGrams);
 
-        itemHistory = v.findViewById(R.id.itemHistory);
-        itemComplaints = v.findViewById(R.id.itemComplaints);
-        itemSupport = v.findViewById(R.id.itemSupport);
+    private void bindViews(View view) {
+        tvUserEmail = view.findViewById(R.id.tvUserEmail);
+        statMoney = view.findViewById(R.id.statMoney);
+        statGrams = view.findViewById(R.id.statGrams);
 
-        btnEditAccount = v.findViewById(R.id.btnEditAccount);
-        btnEcoNavigator = v.findViewById(R.id.btnEcoNavigator);
-        btnKyrgyzSpeak = v.findViewById(R.id.btnKyrgyzSpeak);
-        btnLogout = v.findViewById(R.id.btnLogout);
+        itemHistory = view.findViewById(R.id.itemHistory);
+        itemComplaints = view.findViewById(R.id.itemComplaints);
+        itemSupport = view.findViewById(R.id.itemSupport);
+
+        btnEditAccount = view.findViewById(R.id.btnEditAccount);
+        btnEcoNavigator = view.findViewById(R.id.btnEcoNavigator);
+        btnKyrgyzSpeak = view.findViewById(R.id.btnKyrgyzSpeak);
+        btnLogout = view.findViewById(R.id.btnLogout);
     }
 
     private void setupUserInfo() {
-        // Если когда-нибудь будешь сохранять email в SharedPreferences — он подставится сюда.
-        SharedPreferences prefs = requireContext()
-                .getSharedPreferences(PREFS_NAME, 0);
+        SharedPreferences prefs = requireContext().getSharedPreferences(PREFS_NAME, 0);
         String email = prefs.getString(KEY_USER_EMAIL, "user@sakta.kg");
-
         tvUserEmail.setText(email);
     }
 
     private void setupStats() {
-        // Пока заглушки, потом можно подгружать из SQLite
-        statMoney.setText("0 с");
-        statGrams.setText("0 г");
+        // пересчитываем общие сэкономленные деньги и граммы
+        int savedMoney = FavoritesFragment.getTotalSavedMoney();
+        int savedGrams = FavoritesFragment.getTotalSavedGrams();
+
+        statMoney.setText(savedMoney + " с");
+
+        if (savedGrams >= 1000) {
+            statGrams.setText(String.format(java.util.Locale.getDefault(), "%.1f кг", savedGrams / 1000.0));
+        } else {
+            statGrams.setText(savedGrams + " г");
+        }
     }
 
-    private void setupClicks() {
 
+
+    private void setupClicks() {
         btnEditAccount.setOnClickListener(v -> {
-            // Здесь можно открыть отдельный экран/диалог для изменения email/пароля
-            Toast.makeText(requireContext(),
-                    "Редактирование аккаунта (пока заглушка)",
-                    Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), "Редактирование профиля", Toast.LENGTH_SHORT).show();
         });
 
         itemHistory.setOnClickListener(v -> {
-            // Тут логика перехода в историю заказов
-            // Можно или переключить таб "История" во вкладке Любимые,
-            // или открыть отдельный экран
-            Toast.makeText(requireContext(),
-                    "История заказов (пока заглушка)",
-                    Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), "Раздел истории заказов", Toast.LENGTH_SHORT).show();
         });
 
         itemComplaints.setOnClickListener(v -> {
-            // Переход в экран жалоб (если есть ComplaintFragment)
-            Toast.makeText(requireContext(),
-                    "Мои жалобы (пока заглушка)",
-                    Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), "Мои обращения", Toast.LENGTH_SHORT).show();
         });
 
         itemSupport.setOnClickListener(v -> {
-            // Можно открыть email-клиент
+            // открытие почтового клиента для службы поддержки
             Intent intent = new Intent(Intent.ACTION_SENDTO);
             intent.setData(Uri.parse("mailto:support@sakta.kg"));
             intent.putExtra(Intent.EXTRA_SUBJECT, "Поддержка Sakta");
             try {
-                startActivity(Intent.createChooser(intent, "Выбрать почтовый клиент"));
+                startActivity(Intent.createChooser(intent, "Выбрать почту"));
             } catch (Exception e) {
-                Toast.makeText(requireContext(),
-                        "Не найдено приложение для отправки почты",
-                        Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), "Почтовый клиент не найден", Toast.LENGTH_SHORT).show();
             }
         });
 
-        btnEcoNavigator.setOnClickListener(v -> {
-            // Открыть проект друга
-            openUrl("https://example.com/eco-navigator");
-        });
-
-        btnKyrgyzSpeak.setOnClickListener(v -> {
-            // Открыть второй проект
-            openUrl("https://example.com/kyrgyzspeak");
-        });
+        btnEcoNavigator.setOnClickListener(v -> openUrl("https://example.com/eco-navigator"));
+        btnKyrgyzSpeak.setOnClickListener(v -> openUrl("https://example.com/kyrgyzspeak"));
 
         btnLogout.setOnClickListener(v -> {
-            // Здесь можно подчистить сессию / SharedPreferences
+            // сбрасываем локальную сессию при выходе
             clearSession();
-
-            // И вернуть пользователя на экран логина
             Intent intent = new Intent(requireContext(), LoginActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
@@ -144,20 +130,18 @@ public class ProfileFragment extends Fragment {
         });
     }
 
+
     private void openUrl(String url) {
         try {
-            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-            startActivity(i);
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            startActivity(intent);
         } catch (Exception e) {
-            Toast.makeText(requireContext(),
-                    "Не удалось открыть ссылку",
-                    Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), "Не удалось открыть ссылку", Toast.LENGTH_SHORT).show();
         }
     }
 
     private void clearSession() {
-        SharedPreferences prefs = requireContext()
-                .getSharedPreferences(PREFS_NAME, 0);
+        SharedPreferences prefs = requireContext().getSharedPreferences(PREFS_NAME, 0);
         prefs.edit().clear().apply();
     }
 }
